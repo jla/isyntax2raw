@@ -108,6 +108,10 @@ class WriteTiles(object):
         self.pixel_engine["in"].open(input_path, "ficom")
         self.sdk_v1 = hasattr(self.pixel_engine["in"], "BARCODE")
         self.user_view = None
+        self.label_x = None
+        self.label_y = None
+        self.macro_x = None
+        self.macro_y = None
 
     def __enter__(self):
         return self
@@ -155,13 +159,19 @@ class WriteTiles(object):
 
     def get_metadata_sdk_v2(self):
         pe_in = self.pixel_engine["in"]
+        def _get(attr, default=None):
+            try:
+                return getattr(pe_in, attr)
+            except RuntimeError:
+                log.warn("could not read %s" % attr)
+                return default
         return {
             "Pixel engine version":
                 self.pixel_engine.version,
             "Barcode":
                 self.barcode(),
             "Acquisition datetime":
-                self.acquisition_datetime().isoformat(),
+                self.acquisition_datetime().isoformat() if self.acquisition_datetime() else None,
             "Date of last calibration":
                 pe_in.date_of_last_calibration,
             "Time of last calibration":
@@ -183,11 +193,11 @@ class WriteTiles(object):
             "Scanner operator ID":
                 pe_in.scanner_operator_id,
             "Scanner rack number":
-                pe_in.scanner_rack_number,
+                _get('scanner_rack_number'),
             "Scanner rack priority":
                 pe_in.scanner_rack_priority,
             "Scanner slot number":
-                pe_in.scanner_slot_number,
+                _get('scanner_slot_number'),
             "iSyntax file version":
                 pe_in.isyntax_file_version,
             # Could also add: 'is_UFS', 'is_UFSb', 'is_UVS', 'is_philips'
@@ -370,6 +380,8 @@ class WriteTiles(object):
         # optionally with a timezone offset appended
         # newer files use ISO 8601, i.e. YYYY-mm-ddTHH:mm:ss
         # other timestamp formats may be used in the future
+        if not timestamp:
+            return None
         try:
             try:
                 # Handle "special" isyntax date/time format
@@ -520,7 +532,7 @@ class WriteTiles(object):
         xml_values = {
             'image': {
                 'name': self.barcode(),
-                'acquisitionDate': ome_timestamp.isoformat(),
+                'acquisitionDate': ome_timestamp.isoformat() if ome_timestamp else None,
                 'description': self.derivation_description(),
                 'pixels': {
                     'sizeX': int(self.size_x),
@@ -533,14 +545,14 @@ class WriteTiles(object):
             },
             'label': {
                 'pixels': {
-                    'sizeX': int(self.label_x),
-                    'sizeY': int(self.label_y)
+                    'sizeX': int(self.label_x) if self.label_x is not None else None,
+                    'sizeY': int(self.label_y) if self.label_y is not None else None
                 }
             },
             'macro': {
                 'pixels': {
-                    'sizeX': int(self.macro_x),
-                    'sizeY': int(self.macro_y)
+                    'sizeX': int(self.macro_x) if self.macro_x is not None else None,
+                    'sizeY': int(self.macro_y) if self.macro_y is not None else None
                 }
             }
         }
