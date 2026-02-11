@@ -97,7 +97,7 @@ def write_metadata(debug, input_path, output_file):
     setup_logging(debug)
     with WriteTiles(
         None, None, None, None,
-        None, None, None, input_path, None
+        None, None, None, None, input_path, None
     ) as wt:
         wt.write_metadata_json(output_file)
 
